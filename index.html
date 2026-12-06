@@ -18,8 +18,8 @@ button.blood{background:var(--red);border-color:var(--red);color:#fff;font-weigh
 button:disabled{opacity:.4;cursor:default}
 input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#120e0c;font-size:16px}
 .hidden{display:none!important}.muted{color:var(--dim)}
-.face{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--stone);border:1px solid var(--line);transition:transform .5s,box-shadow .5s,filter .5s,opacity .5s}
-.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--stone);border:1px solid var(--line);transition:transform .5s,box-shadow .5s,opacity .5s}
+.face img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .5s}
 .face .nm{position:absolute;left:0;right:0;bottom:0;padding:22px 6px 7px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:600 clamp(12px,1.3vw,18px) Cinzel,serif;text-align:center}
 .face .tag{position:absolute;top:6px;left:6px;right:6px;text-align:center;font:700 11px Cinzel,serif;letter-spacing:.08em;padding:3px;border-radius:6px;background:rgba(0,0,0,.7);color:var(--gold)}
 .face.dead img{filter:grayscale(1) brightness(.4)}.face.dead .nm{color:#8d8178}
@@ -33,7 +33,7 @@ input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid 
 </head>
 <body>
 
-<!-- ================= TURRET (traitors' phones) ================= -->
+<!-- ================= PHONES: turret + endgame vote ================= -->
 <section id="turret" class="hidden" style="max-width:620px;margin:0 auto;padding:28px 16px calc(28px + env(safe-area-inset-bottom))">
   <style>
   #turret h1{font-size:clamp(32px,9vw,44px);color:var(--gold)}
@@ -44,15 +44,17 @@ input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid 
   .row{display:flex;gap:10px}.row input{flex:1}
   #tNow{border-color:var(--red);margin-top:16px}
   #tHide{position:fixed;inset:0;background:#000;z-index:5}
+  .vb{display:grid;gap:12px;margin-top:18px}.vb button{min-height:72px;font:700 22px Cinzel,serif}
+  .vb button.sel{box-shadow:0 0 0 3px var(--gold)}
   </style>
-  <h1>The Turret</h1>
+  <h1 id="tH">The Turret</h1>
   <p class="muted" id="tSub" style="margin:8px 0 20px">For Traitors only.</p>
   <div id="tGate" class="card hidden">
     <p style="margin-top:0">Enter the word written on your card.</p>
     <form class="row" id="tForm"><input id="tCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Secret word" aria-label="Secret word"><button class="pri">Enter</button></form>
     <p class="muted" id="tErr" role="alert" style="margin-bottom:0"></p>
   </div>
-  <div id="tSealed" class="card hidden"><p class="cz" style="font-size:22px;margin:0 0 6px">The turret is sealed.</p><p class="muted" style="margin:0" id="tSealedMsg"></p></div>
+  <div id="tSealed" class="card hidden"><p class="cz" style="font-size:22px;margin:0 0 6px" id="tSealedT">The turret is sealed.</p><p class="muted" style="margin:0" id="tSealedMsg"></p></div>
   <div id="tPick" class="hidden">
     <div id="tNow" class="card hidden" role="status"></div>
     <div class="pg" id="tGrid"></div>
@@ -60,25 +62,38 @@ input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid 
     <div class="bar"><button class="blood" id="tLock" disabled>Choose a victim</button></div>
     <button id="tHideBtn" style="width:100%">Hide screen</button>
   </div>
+  <div id="vWho" class="hidden"><p style="margin:0">Tap your own face.</p><div class="pg" id="vGrid"></div></div>
+  <div id="vBox" class="hidden">
+    <div class="card" style="display:flex;gap:14px;align-items:center"><div id="vMe" style="width:64px;flex:none"></div><div><p class="cz" style="font-size:20px;margin:0" id="vMeN"></p><button id="vNot" style="min-height:36px;margin-top:6px;font-size:14px">Not you?</button></div></div>
+    <div class="vb"><button id="vEnd">End game</button><button id="vBan">Banish again</button></div>
+    <p class="muted" id="vMsg" role="status"></p>
+  </div>
   <p class="muted" id="tLoad">Lighting the candles…</p>
   <div id="tHide" class="hidden" aria-label="Tap to show"></div>
 </section>
 
-<!-- ================= TV (laptop on the TV) ================= -->
+<!-- ================= TV ================= -->
 <section id="tv" class="hidden">
   <style>
   #tv{min-height:100vh;padding:clamp(16px,2.6vw,36px);display:flex;flex-direction:column;gap:clamp(14px,2vw,26px)}
   .th{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
   .th h1{font-size:clamp(34px,5.5vw,80px);font-weight:900}.th h1 span{color:var(--red)}
   #tvMsg{font:500 clamp(18px,2.1vw,30px) Cinzel,serif;color:var(--gold);margin:10px 0 0}
-  .tb{display:flex;gap:10px;flex-wrap:wrap}
+  .tb{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
   #tvGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:clamp(8px,1.2vw,18px);flex:1;align-content:center}
+  @media(min-width:900px){#tvGrid{grid-template-columns:repeat(9,minmax(0,1fr))}#tvGrid.few{grid-template-columns:repeat(var(--n),minmax(0,220px));justify-content:center}}
   #tvGrid .face.safe{box-shadow:0 0 0 3px var(--gold),0 0 36px rgba(212,173,91,.35)}
   #tvGrid .face.pending{opacity:.5}
   #tvGrid .face.final{opacity:1;box-shadow:0 0 0 3px var(--red);animation:tremble .16s infinite alternate}
-  @media(min-width:900px){#tvGrid{grid-template-columns:repeat(9,minmax(0,1fr))}}
+  #tvGrid .face.isF{box-shadow:0 0 0 4px var(--gold),0 0 48px rgba(212,173,91,.45);opacity:1}
+  #tvGrid .face.isT{box-shadow:0 0 0 4px var(--red),0 0 48px rgba(209,18,31,.55);opacity:1}
+  #tvGrid .face.isT .tag{color:#fff;background:var(--red)}
   @keyframes tremble{to{transform:translate(1px,-1px) rotate(.3deg)}}
   .pulse{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.4}}
+  #votes{display:flex;gap:clamp(10px,1.5vw,20px);justify-content:center;flex-wrap:wrap}
+  .vc{width:clamp(120px,14vw,200px);aspect-ratio:3/4;border-radius:12px;border:1px solid var(--line);background:#1a1411;display:grid;place-items:center;text-align:center;font:700 clamp(16px,1.8vw,24px) Cinzel,serif;padding:10px;transition:transform .6s,background .4s}
+  .vc.end{background:#2a2312;border-color:var(--gold);color:var(--gold)}.vc.ban{background:#2a0d10;border-color:var(--red);color:#ff6b74}
+  .vc.flip{animation:flip .6s}@keyframes flip{50%{transform:rotateY(90deg)}}
   #ov{position:fixed;inset:0;background:rgba(5,3,3,.93);display:grid;place-items:center;z-index:9;padding:24px;text-align:center;cursor:pointer}
   #ov .big{width:min(44vh,70vw);margin:0 auto}
   #ov .face{animation:rise 1.2s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:scale(.6);opacity:0}}
@@ -86,31 +101,47 @@ input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid 
   @keyframes draw{to{stroke-dashoffset:0}}
   #ovT{font:900 clamp(40px,7vw,96px) Cinzel,serif;color:var(--red);margin:22px 0 0;opacity:0;animation:fade .6s 1.9s forwards}
   #ovS{font:500 clamp(18px,2.3vw,30px) Cinzel,serif;opacity:0;animation:fade .6s 2.4s forwards}
+  #ov.win #ovT{color:var(--gold)}
   @keyframes fade{to{opacity:1}}
-  #led{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:#120e0c;border-left:1px solid var(--line);z-index:8;overflow-y:auto;padding:22px}
-  #led h2{font-size:20px;color:var(--gold);margin:22px 0 10px}#led h2:first-of-type{margin-top:0}
+  #led{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:#120e0c;border-left:1px solid var(--line);z-index:8;overflow-y:auto;padding:22px}
+  #led h2{font-size:20px;color:var(--gold);margin:24px 0 10px}
   .lr{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
-  .lr .face{aspect-ratio:1;border-radius:8px}.lr .face .nm{display:none}
+  .lr .face{aspect-ratio:1;border-radius:8px}.lr .face .nm,.lr .face .tag{display:none}
   .lr button,.lr select{min-height:38px;padding:0 8px;font-size:14px}
   .on{border-color:var(--gold)!important;color:var(--gold)}
   .net{font-size:13px}
   </style>
   <div class="th">
     <div><h1 id="tvTitle">The <span>Traitors</span></h1><p id="tvMsg">&nbsp;</p></div>
-    <div class="tb"><button class="pri" id="tvOpen">Open the turret</button><button class="blood" id="tvGo" disabled>Reveal</button><button id="tvLed">Ledger</button><button id="tvFull">Full screen</button></div>
+    <div class="tb">
+      <button class="pri" id="tvOpen">Open the turret</button>
+      <button class="blood" id="tvGo">Reveal</button>
+      <button class="pri" id="tvCall">Call the vote</button>
+      <button class="blood" id="tvCount">Reveal the vote</button>
+      <button class="blood" id="tvFinale">Final reveal</button>
+      <button id="tvLed">Ledger</button><button id="tvFull">Full screen</button>
+    </div>
   </div>
+  <div id="votes" class="hidden"></div>
   <div id="tvGrid"></div>
   <p class="muted net" id="tvNet">Connecting to the castle…</p>
   <div id="ov" class="hidden" role="dialog" aria-live="assertive"><div><div class="big" id="ovFace"></div><p id="ovT"></p><p id="ovS"></p></div></div>
   <aside id="led" class="hidden" aria-label="Ledger">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Secret word</h2><button id="ledX" aria-label="Close ledger">Close</button></div>
-    <p class="muted" style="margin-top:0">The word on the back of the face cards. Set it once before dealing.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Secret word</h2><button id="ledX">Close</button></div>
+    <p class="muted">The word on the back of the face cards. Set it once before dealing.</p>
     <form class="row" id="wForm" style="display:flex;gap:8px"><input id="wIn" autocomplete="off" placeholder="nightshade" aria-label="Secret word" style="flex:1"><button>Save</button></form>
     <p class="muted" id="wMsg"></p>
     <label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="rIn" style="min-height:auto;width:22px;height:22px"> Traitors may recruit this round</label>
     <h2>Players</h2>
-    <p class="muted" style="margin-top:0">Mark shields after challenges and banishments after the round table.</p>
+    <p class="muted" style="margin-top:0">Shields after challenges. Banishments after the round table. In the endgame use “Banished · Unrevealed”.</p>
     <div id="ledList"></div>
+    <h2>Endgame</h2>
+    <p class="muted" style="margin-top:0">No more murders or shields. Players vote on their phones: end the game, or banish again.</p>
+    <button id="egB" style="width:100%">Begin the endgame</button>
+    <h2>Music</h2>
+    <p class="muted" style="margin-top:0">A built-in score plays under every reveal. To use your own track instead, choose an MP3 on this laptop.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="pri" style="position:relative;overflow:hidden;display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#1f1814;cursor:pointer">Choose track<input type="file" id="mIn" accept="audio/*" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button id="mClr">Use built-in score</button><button id="mTest">Test sound</button></div>
+    <p class="muted" id="mMsg"></p>
     <h2>New game</h2>
     <button id="resetB">Reset the castle</button>
   </aside>
@@ -124,18 +155,20 @@ const PLAYERS=[{"id": "anja", "name": "Anja", "photo": "data:image/jpeg;base64,/
 const $=id=>document.getElementById(id);
 const SVGX='<svg class="x" viewBox="0 0 100 125" preserveAspectRatio="none"><line x1="12" y1="14" x2="88" y2="111"/><line x1="88" y1="14" x2="12" y2="111"/></svg>';
 const isTV=location.hash==='#tv';
-const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const fresh=()=>({t:'state',v:0,g:Math.random().toString(36).slice(2,8),round:0,phase:'closed',recruit:false,check:'',p:{}});
-let S=fresh(),picks={},live=false;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const fresh=()=>({t:'state',v:0,g:Math.random().toString(36).slice(2,8),round:0,phase:'closed',recruit:false,check:'',p:{},vid:0,tally:null});
+let S=fresh(),picks={},votes={},live=false;
 const pst=id=>S.p[id]||{s:'alive',sh:false,r:''};
 const alive=()=>PLAYERS.filter(p=>pst(p.id).s==='alive');
 const byId=id=>PLAYERS.find(p=>p.id===id);
+const END=['endgame','vote','voted','finale'];
+const inEnd=()=>END.includes(S.phase);
 
-/* ---- crypto: picks are sealed with the secret word ---- */
-const norm=w=>w.trim().toLowerCase();
+/* ---- crypto ---- */
+const norm=w=>w.trim().toLowerCase(),keys=new Map();
 async function checkOf(w){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chk:'+TOPIC+':'+norm(w)));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function keyOf(w){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(w)),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode(TOPIC),iterations:120000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function keyOf(w){const k=norm(w);if(keys.has(k))return keys.get(k);const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode(TOPIC),iterations:120000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);keys.set(k,key);return key}
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function seal(w,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyOf(w),new TextEncoder().encode(JSON.stringify(obj)));return {iv:b64(iv),ct:b64(ct)}}
 async function unseal(w,m){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},await keyOf(w),unb64(m.ct));return JSON.parse(new TextDecoder().decode(pt))}
@@ -146,22 +179,22 @@ function handle(msg){
   if(!msg||msg.event!=='message'||typeof msg.message!=='string')return;
   let o;try{o=JSON.parse(msg.message)}catch(e){return}
   if(o.t==='state'&&typeof o.v==='number'&&o.v>=S.v&&o.p&&typeof o.p==='object'){S=o;ls.set('tt-state',JSON.stringify(S))}
-  else if(o.t==='pick'&&typeof o.r==='number'&&typeof o.iv==='string'&&typeof o.ct==='string'){const k=o.g+':'+o.r;const prev=picks[k];if(!prev||(o.at||0)>=(prev.at||0))picks[k]=o}
+  else if(o.t==='pick'&&typeof o.r==='number'&&typeof o.iv==='string'&&typeof o.ct==='string'){const k=o.g+':'+o.r;if(!picks[k]||(o.at||0)>=(picks[k].at||0))picks[k]=o}
+  else if(o.t==='vote'&&typeof o.who==='string'&&typeof o.vid==='number'&&(o.c==='end'||o.c==='ban')&&o.s&&typeof o.s.iv==='string'){const k=o.g+':'+o.vid+':'+o.who;if(!votes[k]||(o.at||0)>=(votes[k].at||0))votes[k]=o}
   else return;
   render();
 }
 const curPick=()=>picks[S.g+':'+S.round]||null;
+const curVotes=()=>alive().map(p=>votes[S.g+':'+S.vid+':'+p.id]).filter(Boolean);
 async function connect(){
-  try{const cached=JSON.parse(ls.get('tt-state')||'null');if(cached&&cached.t==='state')S=cached}catch(e){}
-  try{const r=await fetch(BASE+'/json?poll=1&since=all');const txt=await r.text();
-    for(const line of txt.split('\n')){if(line.trim())try{handle(JSON.parse(line))}catch(e){}}live=true}
-  catch(e){live=false}
+  try{const c=JSON.parse(ls.get('tt-state')||'null');if(c&&c.t==='state')S=c}catch(e){}
+  try{const r=await fetch(BASE+'/json?poll=1&since=all');const txt=await r.text();for(const line of txt.split('\n')){if(line.trim())try{handle(JSON.parse(line))}catch(e){}}live=true}catch(e){live=false}
   render();
   const es=new EventSource(BASE+'/sse');
   es.onopen=()=>{live=true;net()};es.onerror=()=>{live=false;net()};
   es.onmessage=e=>{try{handle(JSON.parse(e.data))}catch(err){}};
 }
-function net(){const n=$('tvNet');if(n)n.textContent=live?'Connected. Turret link: '+location.href.replace(/#.*$/,''):'Reconnecting to the castle… check the Wi-Fi.'}
+function net(){const n=$('tvNet');if(!n)return;const snd=(typeof ac!=='undefined'&&ac&&ac.state==='running')?'':'Sound is off. Click anywhere on this page once to turn it on. ';n.textContent=snd+(live?'Connected. Phone link: '+location.href.replace(/#.*$/,''):'Reconnecting to the castle… check the Wi-Fi.')}
 
 function face(p,extra){
   const d=document.createElement('div');d.className='face'+(extra?' '+extra:'');
@@ -171,25 +204,26 @@ function face(p,extra){
   const st=pst(p.id);
   if(st.s==='murdered')d.classList.add('dead');
   if(st.s==='banished'){d.classList.add('dead','banished');tag(d,'BANISHED'+(st.r?' · '+st.r.toUpperCase():''))}
-  else if(st.s==='alive'&&st.sh)tag(d,'SHIELD');
+  else if(st.s==='alive'&&st.sh&&!inEnd())tag(d,'SHIELD');
   return d;
 }
 function tag(d,t){let g=d.querySelector('.tag');if(!g){g=document.createElement('div');g.className='tag';d.append(g)}g.textContent=t}
 
-/* ================= TURRET ================= */
-let word=ls.get('tt-word')||'',okWord=false,sel=null,shown=null;
-async function verify(){okWord=!!(S.check&&word&&(await checkOf(word))===S.check)}
+/* ================= PHONES ================= */
+let word=ls.get('tt-word')||'',okWord=false,sel=null;
+const show=(...ids)=>{for(const id of ['tGate','tSealed','tPick','vWho','vBox'])$(id).classList.toggle('hidden',!ids.includes(id))};
 async function renderTurret(){
   $('tLoad').classList.add('hidden');
-  await verify();
-  const gate=!okWord;
-  $('tGate').classList.toggle('hidden',!gate||!S.check);
-  if(!S.check){$('tSealed').classList.remove('hidden');$('tSealedMsg').textContent='The game has not started yet.';$('tPick').classList.add('hidden');return}
-  if(gate){$('tSealed').classList.add('hidden');$('tPick').classList.add('hidden');return}
+  okWord=!!(S.check&&word&&(await checkOf(word))===S.check);
+  if(S.phase==='vote')return renderVote();
+  $('tH').textContent='The Turret';
+  if(inEnd()){show('tSealed');$('tSub').textContent='The endgame has begun.';$('tSealedT').textContent='No more murders.';$('tSealedMsg').textContent=S.phase==='finale'?'The truth is being revealed on the TV.':'Watch the TV. When the vote is called, it will appear here for everyone.';return}
+  if(!S.check){show('tSealed');$('tSub').textContent='For Traitors only.';$('tSealedT').textContent='The turret is sealed.';$('tSealedMsg').textContent='The game has not started yet.';return}
+  if(!okWord){show('tGate');$('tSub').textContent='For Traitors only.';return}
   const open=S.phase==='open';
-  $('tSealed').classList.toggle('hidden',open);$('tPick').classList.toggle('hidden',!open);
   $('tSub').textContent=open?'Murder #'+S.round+'. Agree in your group chat, then one of you locks it in.':'For Traitors only.';
-  if(!open){$('tSealedMsg').textContent=S.phase==='sealed'?'Your choice is sealed. Act natural.':'Wait for the turret to open.';return}
+  if(!open){show('tSealed');$('tSealedT').textContent='The turret is sealed.';$('tSealedMsg').textContent=S.phase==='sealed'?'Your choice is sealed. Act natural.':'Wait for the turret to open.';return}
+  show('tPick');
   const g=$('tGrid');g.textContent='';
   for(const p of alive()){
     const sh=pst(p.id).sh,f=face(p,sh?'off':(sel===p.id?'sel':''));
@@ -203,6 +237,29 @@ async function renderTurret(){
   if(cp){try{const d=await unseal(word,cp);now.textContent='Locked in right now: '+(d.target==='recruit'?'recruit instead':(byId(d.target)||{}).name||'someone')+'. Any traitor can change it until the reveal.';now.classList.remove('hidden')}catch(e){now.classList.add('hidden')}}
   else now.classList.add('hidden');
 }
+function renderVote(){
+  $('tH').textContent='The Vote';$('tSub').textContent='Vote in secret. Nobody sees who chose what.';
+  const me=ls.get('tt-me'),meP=byId(me);
+  if(!meP){show('vWho');const g=$('vGrid');g.textContent='';
+    for(const p of alive()){const f=face(p);f.tabIndex=0;f.setAttribute('role','button');f.setAttribute('aria-label','I am '+p.name);f.onclick=()=>{ls.set('tt-me',p.id);renderVote()};g.append(f)}return}
+  if(pst(me).s!=='alive'){show('tSealed');$('tSealedT').textContent='You have left the castle.';$('tSealedMsg').textContent='Only those still standing vote. Enjoy the show.';
+    const nb=document.createElement('button');nb.textContent='Not you?';nb.style.marginTop='12px';nb.onclick=()=>{ls.del('tt-me');renderVote()};$('tSealedMsg').append(document.createElement('br'),nb);return}
+  show('vBox');const m=$('vMe');m.textContent='';m.append(face(meP));m.querySelector('.nm').remove();$('vMeN').textContent=meP.name;
+  const mine=votes[S.g+':'+S.vid+':'+me];
+  $('vEnd').classList.toggle('sel',mine?.c==='end');$('vBan').classList.toggle('sel',mine?.c==='ban');
+  $('vMsg').textContent=mine?'Vote cast: '+(mine.c==='end'?'End game':'Banish again')+'. You can change it until the TV reveals the vote.':'';
+}
+async function castVote(c){
+  const me=ls.get('tt-me');if(!me||S.phase!=='vote')return;
+  $('vMsg').textContent='Casting…';
+  try{
+    const k=okWord?word:crypto.getRandomValues(new Uint32Array(4)).join('-');
+    const s=await seal(k,{who:me,x:'traitor'});
+    await post({t:'vote',g:S.g,vid:S.vid,who:me,c,at:Date.now(),s});
+  }catch(e){$('vMsg').textContent='Could not send. Try again.'}
+}
+$('vEnd').onclick=()=>castVote('end');$('vBan').onclick=()=>castVote('ban');
+$('vNot').onclick=()=>{ls.del('tt-me');renderVote()};
 $('tForm').onsubmit=async e=>{e.preventDefault();const w=$('tCode').value;if(!w.trim()){$('tErr').textContent='Type the word first.';return}
   if(S.check&&(await checkOf(w))===S.check){word=w;ls.set('tt-word',w);$('tErr').textContent='';$('tCode').value='';render()}else $('tErr').textContent='That word means nothing here.'};
 $('tCode').oninput=()=>$('tErr').textContent='';
@@ -216,8 +273,71 @@ $('tLock').onclick=async()=>{
 $('tHideBtn').onclick=()=>$('tHide').classList.remove('hidden');
 $('tHide').onclick=()=>$('tHide').classList.add('hidden');
 
+/* ================= SOUND ================= */
+let ac=null;const M={bus:null,nodes:[],gains:[],hbT:null,hbI:1100,track:null,el:null,strings:null};
+function audio(){
+  if(ac)return ac;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}
+  const bus=ac.createGain();bus.gain.value=.9;bus.connect(ac.destination);
+  const cv=ac.createConvolver(),len=ac.sampleRate*3.2,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  cv.buffer=ir;const wet=ac.createGain();wet.gain.value=.45;bus.connect(cv).connect(wet).connect(ac.destination);M.bus=bus;return ac;
+}
+function osc(f,type,dest,t0,dur){const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.connect(dest);o.start(t0||ac.currentTime);if(dur)o.stop((t0||ac.currentTime)+dur);return o}
+function env(peak,att,dec){const g=ac.createGain(),t=ac.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);g.connect(M.bus);return g}
+function thump(v){if(!ac)return;const g=env(v||.6,.01,.22);const o=osc(58,'sine',g,0,.3);o.frequency.exponentialRampToValueAtTime(38,ac.currentTime+.25)}
+function heart(){thump(.7);setTimeout(()=>thump(.42),190);M.hbT=setTimeout(heart,M.hbI)}
+let PL=null;
+function player(){if(!PL){PL=new Audio();PL.preload='auto'}return PL}
+function unlock(){
+  if(!isTV)return;const c=audio();
+  if(c){if(c.state!=='running'&&c.resume)c.resume().then(net,()=>{});try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}}
+  if(M.track&&!M.primed){const el=player();el.src=M.track;el.muted=true;el.play().then(()=>{el.pause();el.currentTime=0;el.muted=false;M.primed=true}).catch(()=>{})}
+  setTimeout(net,300);
+}
+document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);
+function startScore(){
+  if(!audio())return;ac.resume&&ac.resume();stopScore(0);
+  if(M.track){const el=player();if(el.src!==M.track)el.src=M.track;el.currentTime=0;el.volume=.9;el.muted=false;el.play().catch(()=>{});M.el=el;return}
+  const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=360;f.Q.value=5;g.gain.value=.0001;f.connect(g);g.connect(M.bus);
+  for(const [fr,t] of [[73.42,'sawtooth'],[73.9,'sawtooth'],[36.71,'sine'],[110,'triangle']])M.nodes.push(osc(fr,t,f));
+  const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.09;lg.gain.value=160;l.connect(lg).connect(f.frequency);l.start();M.nodes.push(l);
+  g.gain.exponentialRampToValueAtTime(.22,ac.currentTime+2.5);M.gains.push(g);
+  M.hbI=1150;M.hbT=setTimeout(heart,1200);
+}
+function tension(x){M.hbI=Math.round(1150-x*600);
+  if(x>=.85&&!M.strings&&ac&&!M.track){const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.value=.0001;f.connect(g);g.connect(M.bus);
+    const trem=ac.createGain();trem.gain.value=1;trem.connect(f);const lfo=ac.createOscillator(),ld=ac.createGain();lfo.frequency.value=9;ld.gain.value=.5;lfo.connect(ld).connect(trem.gain);lfo.start();M.nodes.push(lfo);
+    for(const fr of [293.66,349.23,440,466.16])M.nodes.push(osc(fr,'sawtooth',trem));
+    g.gain.exponentialRampToValueAtTime(.06,ac.currentTime+2);M.gains.push(g);M.strings=g}}
+function stopScore(fade){
+  clearTimeout(M.hbT);M.hbT=null;
+  if(M.el){const el=M.el;M.el=null;if(!fade){el.pause()}else{const st=el.volume,t0=Date.now();const iv=setInterval(()=>{const k=1-(Date.now()-t0)/(fade*1000);if(k<=0){el.pause();clearInterval(iv)}else el.volume=Math.max(0,st*k)},80)}}
+  if(!ac)return;const t=ac.currentTime;
+  for(const g of M.gains){try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.05,fade))}catch(e){}}
+  const ns=M.nodes;setTimeout(()=>ns.forEach(n=>{try{n.stop()}catch(e){}}),(Math.max(.05,fade)+.1)*1000);
+  M.nodes=[];M.gains=[];M.strings=null;
+}
+function noise(dur,peak,cut){const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;s.connect(f).connect(env(peak,.005,dur));s.start()}
+function stinger(kind){
+  if(!audio())return;ac.resume&&ac.resume();const t=ac.currentTime;
+  if(kind==='murder'||kind==='traitors'){
+    stopScore(.15);noise(1.2,.7,700);
+    const b=osc(48,'sine',env(1,.01,3.2),t,3.4);b.frequency.exponentialRampToValueAtTime(24,t+3);
+    const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(200,t+5);f.connect(env(.16,.02,5));
+    for(const fr of [146.83,155.56,220,73.42])osc(fr,'sawtooth',f,t,5.5);
+  }else if(kind==='spared'){
+    stopScore(1.5);const g=env(.25,.6,4);for(const fr of [73.42,110,155.56])osc(fr,'triangle',g,t,5);
+  }else if(kind==='faithful'){
+    stopScore(.8);const g=env(.2,1.2,6);for(const fr of [146.83,185,220,293.66,369.99])osc(fr,'triangle',g,t,7.5);thump(.8);
+  }else if(kind==='card'){
+    const g=env(.18,.005,.5);osc(440,'sine',g,t,.6);osc(660,'sine',g,t,.6);
+  }else if(kind==='traitorcard'){thump(1);const g=env(.12,.01,1.6);for(const fr of [146.83,155.56])osc(fr,'sawtooth',g,t,1.8)}
+  else if(kind==='tick'){thump(.5)}
+}
+
 /* ================= TV ================= */
-let revealing=false,ac=null,busy=false;
+let revealing=false,busy=false;
 const tvWord=()=>ls.get('tt-tvword')||'';
 async function push(patch,okMsg){
   if(busy)return false;busy=true;
@@ -226,20 +346,33 @@ async function push(patch,okMsg){
   catch(e){busy=false;$('tvMsg').textContent='Could not reach the castle. Check the Wi-Fi and try again.';return false}
 }
 const setP=(id,patch)=>push({p:{...S.p,[id]:{...pst(id),...patch}}});
-function tone(f,dur,vol,type){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(20,f*.5),ac.currentTime+dur);g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}
-const thud=()=>tone(90,.5,.5),boom=()=>{tone(55,2.2,.9,'triangle');tone(41,2.8,.6)};
+const vis=(id,on)=>$(id).classList.toggle('hidden',!on);
+function setTitle(a,b){const t=$('tvTitle');t.textContent=a+' ';const s=document.createElement('span');s.textContent=b;t.append(s)}
 function renderTV(){
   net();renderLedger();
   if(revealing)return;
-  const g=$('tvGrid');g.textContent='';for(const p of PLAYERS)g.append(face(p));
-  const ph=S.phase,n=S.round,cp=curPick();
-  const t=$('tvTitle');t.textContent='';
-  if(n){t.append('Murder ');const s=document.createElement('span');s.textContent='#'+n;t.append(s)}else{t.append('The ');const s=document.createElement('span');s.textContent='Traitors';t.append(s)}
-  const m=$('tvMsg'),open=ph==='open';
+  const ph=S.phase,cp=curPick(),m=$('tvMsg'),g=$('tvGrid');
+  $('votes').classList.add('hidden');g.classList.remove('few');
+  g.textContent='';for(const p of PLAYERS)g.append(face(p));
+  for(const id of ['tvOpen','tvGo','tvCall','tvCount','tvFinale'])vis(id,false);
+  m.classList.remove('pulse');
+  if(inEnd()){
+    setTitle('The','Endgame');
+    const n=alive().length,vs=curVotes();
+    if(ph==='endgame'){m.textContent=n+' remain. Debate, then call the vote.';vis('tvCall',true);vis('tvFinale',true)}
+    else if(ph==='vote'){m.textContent='Votes cast: '+vs.length+' of '+n+'. Vote on your phones.';m.classList.toggle('pulse',vs.length<n);vis('tvCount',true);$('tvCount').disabled=vs.length===0}
+    else if(ph==='voted'){const t=S.tally||{end:0,ban:0};
+      m.textContent=t.ban?'The castle demands another banishment. Hold the round table, mark them “Banished · Unrevealed”, then call the vote.':'Unanimous. The game is over. Reveal the truth.';
+      vis('tvCall',!!t.ban);vis('tvFinale',true)}
+    else if(ph==='finale'){m.textContent='The game is over.'}
+    return;
+  }
+  if(S.round)setTitle('Murder','#'+S.round);else setTitle('The','Traitors');
+  const open=ph==='open';
   m.classList.toggle('pulse',open&&!cp);
   m.textContent=!tvWord()?'Open the Ledger and set the secret word to begin.':open?(cp?'The Traitors have chosen.':'The Traitors are in the turret…'):ph==='revealed'?'The castle mourns. Open the turret when it is time.':'Welcome to the castle.';
-  $('tvGo').disabled=!(open&&cp);$('tvGo').classList.toggle('hidden',!open);
-  $('tvOpen').classList.toggle('hidden',open);$('tvOpen').disabled=!tvWord();
+  vis('tvOpen',!open);$('tvOpen').disabled=!tvWord();
+  vis('tvGo',open);$('tvGo').disabled=!cp;
 }
 function renderLedger(){
   const L=$('ledList');if(!L)return;L.textContent='';
@@ -247,64 +380,132 @@ function renderLedger(){
     const st=pst(p.id),r=document.createElement('div');r.className='lr';
     const nm=document.createElement('span');nm.textContent=p.name;
     const sh=document.createElement('button');sh.textContent='Shield';sh.className=st.sh?'on':'';sh.setAttribute('aria-pressed',!!st.sh);
-    sh.disabled=st.s!=='alive';sh.onclick=()=>setP(p.id,{sh:!st.sh});
+    sh.disabled=st.s!=='alive'||inEnd();sh.onclick=()=>setP(p.id,{sh:!st.sh});
     const s=document.createElement('select');s.setAttribute('aria-label','Status of '+p.name);
-    for(const [v,tx] of [['alive','Alive'],['murdered','Murdered'],['banished:faithful','Banished · Faithful'],['banished:traitor','Banished · Traitor']]){const o=document.createElement('option');o.value=v;o.textContent=tx;s.append(o)}
-    s.value=st.s==='banished'?'banished:'+(st.r||'faithful'):st.s;
+    for(const [v,tx] of [['alive','Alive'],['murdered','Murdered'],['banished:faithful','Banished · Faithful'],['banished:traitor','Banished · Traitor'],['banished:','Banished · Unrevealed']]){const o=document.createElement('option');o.value=v;o.textContent=tx;s.append(o)}
+    s.value=st.s==='banished'?'banished:'+(st.r||''):st.s;
     s.onchange=()=>{const [a,b]=s.value.split(':');setP(p.id,{s:a,r:b||'',sh:a==='alive'?st.sh:false})};
     r.append(face(p),nm,sh,s);L.append(r);
   }
   $('rIn').checked=!!S.recruit;
   $('wMsg').textContent=tvWord()?'Secret word is set on this laptop.':'No secret word yet.';
+  $('egB').disabled=inEnd();$('egB').textContent=inEnd()?'The endgame has begun':'Begin the endgame';
 }
 $('tvLed').onclick=()=>$('led').classList.remove('hidden');$('ledX').onclick=()=>$('led').classList.add('hidden');
 $('wForm').onsubmit=async e=>{e.preventDefault();const w=$('wIn').value;if(!w.trim()){$('wMsg').textContent='Type a word first.';return}
   if(await push({check:await checkOf(w)})){ls.set('tt-tvword',w);$('wIn').value='';render()}};
 $('rIn').onchange=e=>push({recruit:e.target.checked});
+$('egB').onclick=()=>{const b=$('egB');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Click again: no more murders or shields';b.classList.add('blood');setTimeout(()=>{b.dataset.arm='';b.classList.remove('blood');renderLedger()},4000);return}
+  b.dataset.arm='';b.classList.remove('blood');const p={};for(const [k,v] of Object.entries(S.p))p[k]={...v,sh:false};
+  push({phase:'endgame',p,tally:null}).then(ok=>{if(ok){$('led').classList.add('hidden');audio();stinger('spared')}})};
 $('resetB').onclick=()=>{const b=$('resetB');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Click again to reset everything';b.classList.add('blood');setTimeout(()=>{b.dataset.arm='';b.textContent='Reset the castle';b.classList.remove('blood')},4000);return}
-  b.dataset.arm='';b.textContent='Reset the castle';b.classList.remove('blood');const f=fresh();push({g:f.g,round:0,phase:'closed',recruit:false,p:{}},'The castle is reset.')};
-$('tvOpen').onclick=()=>push({phase:'open',round:S.round+1,recruit:S.recruit},'The turret is open. Find your corners.');
+  b.dataset.arm='';b.textContent='Reset the castle';b.classList.remove('blood');const f=fresh();push({g:f.g,round:0,phase:'closed',recruit:false,p:{},vid:0,tally:null},'The castle is reset.')};
+$('tvOpen').onclick=()=>push({phase:'open',round:S.round+1},'The turret is open. Find your corners.');
+$('tvCall').onclick=()=>push({phase:'vote',vid:(S.vid||0)+1,tally:null});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
 async function reveal(){
   const cp=curPick();if(revealing||S.phase!=='open'||!cp)return;
   let target;try{target=(await unseal(tvWord(),cp)).target}catch(e){$('tvMsg').textContent='This laptop’s secret word doesn’t match the traitors’. Re-enter it in the Ledger.';return}
-  revealing=true;$('tvGo').disabled=true;
-  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}
+  revealing=true;startScore();
   await push({phase:'sealed'});
+  for(const id of ['tvOpen','tvGo'])vis(id,false);
   const lv=alive(),victim=lv.find(p=>p.id===target),cards=new Map(),g=$('tvGrid');g.textContent='';
   for(const p of PLAYERS){const f=face(p,pst(p.id).s==='alive'?'pending':'');cards.set(p.id,f);g.append(f)}
-  const m=$('tvMsg');m.classList.remove('pulse');m.textContent='These players are safe…';
+  const m=$('tvMsg');m.textContent='These players are safe…';
   const safe=lv.filter(p=>p.id!==target).sort(()=>Math.random()-.5).sort((a,b)=>(pst(b.id).sh?1:0)-(pst(a.id).sh?1:0));
-  await wait(1600);
+  await wait(2600);
   for(let i=0;i<safe.length;i++){
-    const left=safe.length-i;
-    if(victim&&left===1){m.textContent='Two remain…';cards.get(safe[i].id).classList.add('final');cards.get(victim.id).classList.add('final');await wait(3200)}
-    const f=cards.get(safe[i].id);f.classList.remove('pending','final');f.classList.add('safe');tag(f,pst(safe[i].id).sh?'SHIELDED':'SAFE');thud();
+    const left=safe.length-i;tension(1-left/Math.max(safe.length,1));
+    if(victim&&left===1){m.textContent='Two remain…';tension(.95);cards.get(safe[i].id).classList.add('final');cards.get(victim.id).classList.add('final');await wait(4200)}
+    const f=cards.get(safe[i].id);f.classList.remove('pending','final');f.classList.add('safe');tag(f,pst(safe[i].id).sh?'SHIELDED':'SAFE');stinger('tick');
     await wait(left>4?950:left>1?1800:1400);
   }
-  const fc=$('ovFace');fc.textContent='';
+  const fc=$('ovFace');fc.textContent='';$('ov').classList.remove('win');
   if(victim){
     cards.get(victim.id).classList.remove('final');await wait(900);
     const big=face(victim,'victim');big.classList.remove('dead');big.querySelector('.tag')?.remove();fc.append(big);
     $('ovT').textContent='Murdered';$('ovS').textContent=victim.name+' did not survive the night.';
-    $('ov').classList.remove('hidden');setTimeout(boom,900);
+    $('ov').classList.remove('hidden');setTimeout(()=>stinger('murder'),900);
     revealing=false;await push({phase:'revealed',p:{...S.p,[victim.id]:{...pst(victim.id),s:'murdered',sh:false}}});
   }else{
     $('ovT').textContent='No one died';$('ovS').textContent='The Traitors spared you all tonight… which can only mean one thing.';
-    $('ov').classList.remove('hidden');setTimeout(boom,1200);
+    $('ov').classList.remove('hidden');setTimeout(()=>stinger('spared'),1200);
     revealing=false;await push({phase:'revealed'});
   }
 }
-function closeOv(){$('ov').classList.add('hidden');render()}
-$('tvGo').onclick=reveal;$('ov').onclick=closeOv;
+
+async function countVotes(){
+  if(revealing||S.phase!=='vote')return;const vs=curVotes();if(!vs.length)return;
+  revealing=true;startScore();vis('tvCount',false);
+  const box=$('votes');box.textContent='';box.classList.remove('hidden');$('tvGrid').classList.add('hidden');
+  const order=vs.map(v=>v.c).sort(()=>Math.random()-.5),cardsEl=order.map(()=>{const c=document.createElement('div');c.className='vc';c.textContent='?';box.append(c);return c});
+  const m=$('tvMsg');m.classList.remove('pulse');m.textContent='The votes are in…';
+  await wait(2600);
+  let ban=0,end=0;
+  for(let i=0;i<order.length;i++){tension((i+1)/order.length);
+    const c=cardsEl[i];c.classList.add('flip');await wait(300);
+    if(order[i]==='ban'){ban++;c.className='vc ban flip';c.textContent='Banish again';stinger('traitorcard')}else{end++;c.className='vc end flip';c.textContent='End game';stinger('card')}
+    await wait(i>=order.length-2?2200:1300);
+  }
+  $('tvGrid').classList.remove('hidden');
+  if(ban){stinger('spared');m.textContent=ban+' voted to banish again.'}else{stinger('faithful');m.textContent='Unanimous.'}
+  await wait(2500);revealing=false;
+  await push({phase:'voted',tally:{end,ban}});
+}
+
+async function roles(){
+  const w=tvWord(),out={};
+  for(const v of Object.values(votes)){if(v.g!==S.g||out[v.who]==='traitor')continue;
+    try{const d=await unseal(w,v.s);out[v.who]=d&&d.x==='traitor'&&d.who===v.who?'traitor':'faithful'}catch(e){out[v.who]=out[v.who]||'faithful'}}
+  return out;
+}
+async function finale(){
+  if(revealing||!['endgame','voted'].includes(S.phase))return;
+  if(!tvWord()){$('tvMsg').textContent='Set the secret word in the Ledger first.';return}
+  revealing=true;for(const id of ['tvCall','tvCount','tvFinale'])vis(id,false);
+  const R=await roles();
+  await push({phase:'finale'});revealing=true;startScore();
+  const m=$('tvMsg'),g=$('tvGrid');
+  const hidden=PLAYERS.filter(p=>pst(p.id).s==='banished'&&!pst(p.id).r),fin=alive();
+  async function flipSet(list,msg){
+    g.textContent='';g.classList.add('few');g.style.setProperty('--n',Math.min(list.length,6));
+    const cards=new Map();for(const p of list){const f=face(p,'pending');f.classList.remove('dead','banished');f.querySelector('.tag')?.remove();cards.set(p.id,f);g.append(f)}
+    m.textContent=msg;await wait(2800);
+    const ord=list.slice().sort(()=>Math.random()-.5).sort((a,b)=>(R[a.id]==='traitor')-(R[b.id]==='traitor'));
+    for(let i=0;i<ord.length;i++){const p=ord[i],t=R[p.id]==='traitor';tension((i+1)/ord.length);
+      await wait(i===ord.length-1?3800:2200);
+      const f=cards.get(p.id);f.classList.remove('pending');f.classList.add(t?'isT':'isF');tag(f,t?'TRAITOR':'FAITHFUL');stinger(t?'traitorcard':'card');}
+    await wait(3000);
+  }
+  if(hidden.length)await flipSet(hidden,'First… those you banished in the dark.');
+  await flipSet(fin,'Now, the truth about those still standing.');
+  const tw=fin.filter(p=>R[p.id]==='traitor');
+  const fc=$('ovFace');fc.textContent='';
+  if(tw.length){$('ov').classList.remove('win');$('ovT').textContent='The Traitors win';$('ovS').textContent=tw.map(p=>p.name).join(' and ')+' fooled you all.';stinger('traitors')}
+  else{$('ov').classList.add('win');$('ovT').textContent='The Faithful win';$('ovS').textContent='Every Traitor has been banished.';stinger('faithful')}
+  $('ov').classList.remove('hidden');revealing=false;
+}
+function closeOv(){$('ov').classList.add('hidden');if(S.phase==='finale')return;render()}
+$('tvGo').onclick=reveal;$('tvCount').onclick=countVotes;$('tvFinale').onclick=finale;$('ov').onclick=closeOv;
 $('tvFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
-document.addEventListener('keydown',e=>{if(!isTV||e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();reveal()}if(e.key==='Escape')closeOv()});
+document.addEventListener('keydown',e=>{if(!isTV||e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();if(S.phase==='open')reveal();else if(S.phase==='vote'&&!$('tvCount').disabled)countVotes()}if(e.key==='Escape')closeOv()});
+
+/* music: own track kept in this laptop's browser */
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('turret',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('m',mode),st=tx.objectStore('m'),r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+async function loadTrack(){try{const b=await idbDo('readonly',s=>s.get('track'));if(b){M.track=URL.createObjectURL(b);$('mMsg').textContent='Using your track: '+(b.name||'custom audio')+'.'}else $('mMsg').textContent='Using the built-in score.'}catch(e){$('mMsg').textContent='Using the built-in score.'}}
+$('mIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;M.track=URL.createObjectURL(f);M.primed=false;$('mMsg').textContent='Using your track: '+f.name+'.';try{await idbDo('readwrite',s=>s.put(f,'track'))}catch(err){$('mMsg').textContent+=' It will reset if you reload this page.'}};
+$('mClr').onclick=async()=>{M.track=null;try{await idbDo('readwrite',s=>s.delete('track'))}catch(e){}$('mMsg').textContent='Using the built-in score.'};
+$('mTest').onclick=()=>{const b=$('mTest');if(b.dataset.on){b.dataset.on='';b.textContent='Test sound';stinger('murder');return}b.dataset.on=1;b.textContent='Play the hit';startScore();tension(.9)};
 
 /* ================= START ================= */
 let rq=false;
 function render(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;isTV?renderTV():renderTurret()})}
 $(isTV?'tv':'turret').classList.remove('hidden');
 document.title=isTV?'The Traitors — TV':'The Turret';
+if(isTV)loadTrack();
+window.addEventListener('hashchange',()=>{if((location.hash==='#tv')!==isTV)location.reload()});
 connect();
 }
 </script>
